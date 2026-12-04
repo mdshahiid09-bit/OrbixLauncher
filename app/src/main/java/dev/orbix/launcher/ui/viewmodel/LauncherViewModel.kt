@@ -3,6 +3,7 @@ package dev.orbix.launcher.ui.viewmodel
 import android.app.Application
 import android.content.pm.LauncherApps
 import android.os.UserHandle
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.orbix.launcher.data.local.LauncherPreferences
@@ -15,6 +16,7 @@ import dev.orbix.launcher.data.model.IconShape
 import dev.orbix.launcher.data.model.LauncherSettings
 import dev.orbix.launcher.data.model.SystemTelemetry
 import dev.orbix.launcher.data.repository.AppRepository
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,12 +29,12 @@ data class LauncherUiState(
     val apps: List<AppInfo> = emptyList(),
     val visibleApps: List<AppInfo> = emptyList(),
     val dockApps: List<AppInfo> = emptyList(),
+    val icons: Map<String, ImageBitmap> = emptyMap(),
     val searchQuery: String = "",
     val settings: LauncherSettings = LauncherSettings(),
     val telemetry: SystemTelemetry = SystemTelemetry(),
     val selectedAppForMenu: AppInfo? = null,
-    val selectedAppShortcuts: List<AppShortcutItem> = emptyList(),
-    val unlockedThisSession: Boolean = false
+    val selectedAppShortcuts: List<AppShortcutItem> = emptyList()
 )
 
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
@@ -41,6 +43,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val prefs = LauncherPreferences(application)
 
     private val _apps = MutableStateFlow<List<AppInfo>>(emptyList())
+    private val _icons = MutableStateFlow>(emptyMap())
     private val _searchQuery = MutableStateFlow("")
     private val _telemetry = MutableStateFlow(repository.getTelemetry())
     private val _selectedApp = MutableStateFlow<AppInfo?>(null)
@@ -54,6 +57,7 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     val uiState: StateFlow<LauncherUiState> = combine(
         _apps,
+        _icons,
         _searchQuery,
         settingsFlow,
         _telemetry,
@@ -62,12 +66,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     ) { values ->
         @Suppress("UNCHECKED_CAST")
         val allApps = values[0] as List<AppInfo>
-        val query = values[1] as String
-        val settings = values[2] as LauncherSettings
-        val telemetry = values[3] as SystemTelemetry
-        val selected = values[4] as AppInfo?
         @Suppress("UNCHECKED_CAST")
-        val shortcuts = values[5] as List<AppShortcutItem>
+        val iconMap = values[1] as Map<String, ImageBitmap>
+        val query = values[2] as String
+        val settings = values[3] as LauncherSettings
+        val telemetry = values[4] as SystemTelemetry
+        val selected = values[5] as AppInfo?
+        @Suppress("UNCHECKED_CAST")
+        val shortcuts = values[6] as List<AppShortcutItem>
 
         val visible = allApps.filter { app ->
             !settings.hiddenPackages.contains(app.packageName) &&
@@ -77,13 +83,14 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         val dock = if (settings.dockPackages.isNotEmpty()) {
             settings.dockPackages.mapNotNull { pkg -> allApps.firstOrNull { it.packageName == pkg } }
         } else {
-            allApps.take(5)
+            allApps.take(4)
         }
 
         LauncherUiState(
             apps = allApps,
             visibleApps = visible,
             dockApps = dock,
+            icons = iconMap,
             searchQuery = query,
             settings = settings,
             telemetry = telemetry,
@@ -117,9 +124,16 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun refreshApps() {
-        viewModelScope.launch {
-            _apps.value = repository.loadInstalledApps()
+        viewModelScope.launch(Dispatchers.IO) {
+            val loaded = repository.loadInstalledApps()
+            _apps.value = loaded
             _telemetry.value = repository.getTelemetry()
+
+            val map = HashMap<String, ImageBitmap>(loaded.size)
+            for (app in loaded) {
+                repository.getAppIcon(app)?.let { map[app.cacheKey] = it }
+            }
+            _icons.value = map
         }
     }
 
@@ -151,13 +165,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
 
     fun toggleDockPin(pkg: String) = viewModelScope.launch {
         val current = settingsFlow.value.dockPackages.toMutableList()
-        if (current.contains(pkg)) current.remove(pkg) else if (current.size < 5) current.add(pkg)
+        if (current.contains(pkg)) current.remove(pkg) else if (current.size < 4) current.add(pkg)
         prefs.setDockPackages(current)
     }
 
     fun createAppPair(title: String, pkg1: String, pkg2: String) = viewModelScope.launch {
         prefs.addAppPair(AppPair(UUID.randomUUID().toString(), title, pkg1, pkg2))
     }
-
-    fun removeAppPair(id: String) = viewModelScope.launch { prefs.removeAppPair(id) }
 }

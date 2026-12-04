@@ -1,21 +1,21 @@
 package dev.orbix.launcher.data.model
 
 import android.os.UserHandle
-import androidx.compose.ui.graphics.ImageBitmap
 
 enum class HomeMode(val title: String, val subtitle: String) {
-    HOLO_SPHERE("Holo 3D Sphere", "Interactive 3D orbital app globe"),
-    CLASSIC_GRID("Classic Glass", "Pages, folders & frosted dock"),
+    IOS_GLASS("iPhone 18 Pro Glass", "Liquid glass widgets, bento grid & clean dock"),
+    HOLO_SPHERE("Holo 3D Sphere", "Zero-lag 3D orbital app globe"),
+    CLASSIC_GRID("Classic Glass", "Multi-page grid & spotlight search"),
     MINIMAL_AZ("Minimal A–Z", "One-handed dynamic list & scrubber"),
     CYBER_ARC("Cyber Arc", "Telemetry gauges & radial dock"),
     APP_LIBRARY("App Library", "Auto-categorized frosted cards")
 }
 
 enum class IconShape(val label: String, val cornerPercent: Int) {
-    SQUIRCLE("Squircle", 28),
+    SQUIRCLE("Squircle", 26),
     CIRCLE("Circle", 50),
     ROUNDED("Rounded", 18),
-    SHARP("Sharp", 8)
+    SHARP("Sharp", 10)
 }
 
 enum class DarkModeStrategy(val label: String) {
@@ -43,7 +43,9 @@ data class AppInfo(
     val category: AppCategory,
     val firstInstallTime: Long,
     val isWorkProfile: Boolean = false
-)
+) {
+    val cacheKey: String get() = "${packageName}:${userHandle.hashCode()}"
+}
 
 data class AppShortcutItem(
     val id: String,
@@ -59,17 +61,11 @@ data class AppPair(
     val secondaryPackage: String
 )
 
-data class LauncherFolder(
-    val id: String,
-    val title: String,
-    val packages: List<String>
-)
-
 data class LauncherSettings(
-    val homeMode: HomeMode = HomeMode.HOLO_SPHERE,
+    val homeMode: HomeMode = HomeMode.IOS_GLASS,
     val iconShape: IconShape = IconShape.SQUIRCLE,
     val iconSizeScale: Float = 1.0f,
-    val blurRadiusDp: Float = 20f,
+    val blurRadiusDp: Float = 22f,
     val showLabels: Boolean = true,
     val glassDockEnabled: Boolean = true,
     val darkModeStrategy: DarkModeStrategy = DarkModeStrategy.FOLLOW_SYSTEM,

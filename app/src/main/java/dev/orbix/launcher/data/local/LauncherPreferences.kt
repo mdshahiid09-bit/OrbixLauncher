@@ -38,7 +38,7 @@ class LauncherPreferences(private val context: Context) {
     }
 
     val settingsFlow: Flow<LauncherSettings> = context.dataStore.data.map { prefs ->
-        val mode = prefs[Keys.HOME_MODE]?.let { runCatching { HomeMode.valueOf(it) }.getOrNull() } ?: HomeMode.HOLO_SPHERE
+        val mode = prefs[Keys.HOME_MODE]?.let { runCatching { HomeMode.valueOf(it) }.getOrNull() } ?: HomeMode.IOS_GLASS
         val shape = prefs[Keys.ICON_SHAPE]?.let { runCatching { IconShape.valueOf(it) }.getOrNull() } ?: IconShape.SQUIRCLE
         val strategy = prefs[Keys.DARK_STRATEGY]?.let { runCatching { DarkModeStrategy.valueOf(it) }.getOrNull() } ?: DarkModeStrategy.FOLLOW_SYSTEM
         val dockRaw = prefs[Keys.DOCK_PACKAGES].orEmpty()
@@ -52,7 +52,7 @@ class LauncherPreferences(private val context: Context) {
             homeMode = mode,
             iconShape = shape,
             iconSizeScale = prefs[Keys.ICON_SIZE] ?: 1.0f,
-            blurRadiusDp = prefs[Keys.BLUR_RADIUS] ?: 20f,
+            blurRadiusDp = prefs[Keys.BLUR_RADIUS] ?: 22f,
             showLabels = prefs[Keys.SHOW_LABELS] ?: true,
             glassDockEnabled = prefs[Keys.GLASS_DOCK] ?: true,
             darkModeStrategy = strategy,
@@ -80,7 +80,7 @@ class LauncherPreferences(private val context: Context) {
     suspend fun setOnboardingDone(done: Boolean) = context.dataStore.edit { it[Keys.ONBOARDING_DONE] = done }
 
     suspend fun setDockPackages(packages: List<String>) = context.dataStore.edit {
-        it[Keys.DOCK_PACKAGES] = packages.take(5).joinToString(",")
+        it[Keys.DOCK_PACKAGES] = packages.take(4).joinToString(",")
     }
 
     suspend fun toggleHidden(packageName: String) = context.dataStore.edit { prefs ->
