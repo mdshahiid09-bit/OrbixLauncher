@@ -62,6 +62,21 @@ fun OnboardingScreen(
         onFinish()
     }
 
+    fun openHomeSettingsFallback() {
+        onFinish()
+        runCatching {
+            context.startActivity(
+                Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        }.onFailure {
+            runCatching {
+                context.startActivity(
+                    Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+            }
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -126,15 +141,20 @@ fun OnboardingScreen(
                         Button(
                             onClick = {
                                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                                    val rm = context.getSystemService(Context.ROLE_SERVICE) as RoleManager
-                                    if (rm.isRoleAvailable(RoleManager.ROLE_HOME) && !rm.isRoleHeld(RoleManager.ROLE_HOME)) {
-                                        roleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_HOME))
-                                    } else {
-                                        onFinish()
+                                    val launchedRole = runCatching {
+                                        val rm = context.getSystemService(Context.ROLE_SERVICE) as? RoleManager
+                                        if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_HOME) && !rm.isRoleHeld(RoleManager.ROLE_HOME)) {
+                                            roleLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_HOME))
+                                            true
+                                        } else {
+                                            false
+                                        }
+                                    }.getOrDefault(false)
+                                    if (!launchedRole) {
+                                        openHomeSettingsFallback()
                                     }
                                 } else {
-                                    context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS))
-                                    onFinish()
+                                    openHomeSettingsFallback()
                                 }
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = OrbixCyan, contentColor = Color.Black),
