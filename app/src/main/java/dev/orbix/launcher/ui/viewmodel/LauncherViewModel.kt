@@ -49,12 +49,12 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     val repository = AppRepository(application)
     private val prefs = LauncherPreferences(application)
 
-    private val _apps = MutableStateFlow<List<AppInfo>>(emptyList())
-    private val _icons = MutableStateFlow>(emptyMap())
+    private val _apps = MutableStateFlow(emptyList<AppInfo>())
+    private val _icons = MutableStateFlow(emptyMap<String, ImageBitmap>())
     private val _searchQuery = MutableStateFlow("")
     private val _telemetry = MutableStateFlow(repository.getTelemetry())
     private val _selectedApp = MutableStateFlow<AppInfo?>(null)
-    private val _shortcuts = MutableStateFlow<List<AppShortcutItem>>(emptyList())
+    private val _shortcuts = MutableStateFlow(emptyList<AppShortcutItem>())
 
     val settingsFlow: StateFlow<LauncherSettings> = prefs.settingsFlow.stateIn(
         viewModelScope,
