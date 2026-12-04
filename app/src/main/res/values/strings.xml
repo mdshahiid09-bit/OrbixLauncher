@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Orbix Launcher</string>
+    <string name="accessibility_service_label">Orbix Gestures &amp; Screen Lock</string>
+    <string name="accessibility_service_description">Enables double-tap to lock screen and split-screen quick actions in Orbix Launcher.</string>
+</resources>

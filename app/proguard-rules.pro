@@ -1,0 +1,2 @@
+-keep class dev.orbix.launcher.data.model.** { *; }
+-dontwarn kotlin.reflect.**
