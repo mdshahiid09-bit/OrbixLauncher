@@ -37,6 +37,13 @@ data class LauncherUiState(
     val selectedAppShortcuts: List<AppShortcutItem> = emptyList()
 )
 
+private data class CoreLauncherData(
+    val apps: List<AppInfo>,
+    val icons: Map<String, ImageBitmap>,
+    val query: String,
+    val settings: LauncherSettings
+)
+
 class LauncherViewModel(application: Application) : AndroidViewModel(application) {
 
     val repository = AppRepository(application)
@@ -49,50 +56,45 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     private val _selectedApp = MutableStateFlow<AppInfo?>(null)
     private val _shortcuts = MutableStateFlow<List<AppShortcutItem>>(emptyList())
 
-    val settingsFlow = prefs.settingsFlow.stateIn(
+    val settingsFlow: StateFlow<LauncherSettings> = prefs.settingsFlow.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(5000),
         LauncherSettings()
     )
 
-    val uiState: StateFlow<LauncherUiState> = combine(
+    private val coreDataFlow = combine(
         _apps,
         _icons,
         _searchQuery,
-        settingsFlow,
+        settingsFlow
+    ) { apps, icons, query, settings ->
+        CoreLauncherData(apps, icons, query, settings)
+    }
+
+    val uiState: StateFlow<LauncherUiState> = combine(
+        coreDataFlow,
         _telemetry,
         _selectedApp,
         _shortcuts
-    ) { values ->
-        @Suppress("UNCHECKED_CAST")
-        val allApps = values[0] as List<AppInfo>
-        @Suppress("UNCHECKED_CAST")
-        val iconMap = values[1] as Map<String, ImageBitmap>
-        val query = values[2] as String
-        val settings = values[3] as LauncherSettings
-        val telemetry = values[4] as SystemTelemetry
-        val selected = values[5] as AppInfo?
-        @Suppress("UNCHECKED_CAST")
-        val shortcuts = values[6] as List<AppShortcutItem>
-
-        val visible = allApps.filter { app ->
-            !settings.hiddenPackages.contains(app.packageName) &&
-                (query.isBlank() || app.label.contains(query, ignoreCase = true))
+    ) { core, telemetry, selected, shortcuts ->
+        val visible = core.apps.filter { app ->
+            !core.settings.hiddenPackages.contains(app.packageName) &&
+                (core.query.isBlank() || app.label.contains(core.query, ignoreCase = true))
         }
 
-        val dock = if (settings.dockPackages.isNotEmpty()) {
-            settings.dockPackages.mapNotNull { pkg -> allApps.firstOrNull { it.packageName == pkg } }
+        val dock = if (core.settings.dockPackages.isNotEmpty()) {
+            core.settings.dockPackages.mapNotNull { pkg -> core.apps.firstOrNull { it.packageName == pkg } }
         } else {
-            allApps.take(4)
+            core.apps.take(4)
         }
 
         LauncherUiState(
-            apps = allApps,
+            apps = core.apps,
             visibleApps = visible,
             dockApps = dock,
-            icons = iconMap,
-            searchQuery = query,
-            settings = settings,
+            icons = core.icons,
+            searchQuery = core.query,
+            settings = core.settings,
             telemetry = telemetry,
             selectedAppForMenu = selected,
             selectedAppShortcuts = shortcuts
