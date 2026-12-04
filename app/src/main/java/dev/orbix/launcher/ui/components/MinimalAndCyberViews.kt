@@ -5,6 +5,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,8 +34,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValueCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -154,13 +162,16 @@ fun CyberArcView(
     iconShape: IconShape,
     onAppClick: (AppInfo) -> Unit,
     onAppLongClick: (AppInfo) -> Unit,
+    onOpenStudio: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    var scrollOffset by remember { mutableFloatStateOf(0f) }
     val timeStr = remember { SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date()) }
     val dayStr = remember { SimpleDateFormat("EEE", Locale.getDefault()).format(Date()).uppercase() }
     val monthStr = remember { SimpleDateFormat("MMM", Locale.getDefault()).format(Date()).uppercase() }
     val dateNum = remember { SimpleDateFormat("dd", Locale.getDefault()).format(Date()) }
-    val arcApps = remember(apps) { apps.take(7) }
+    val startIdx = ((scrollOffset / 45f).toInt()).let { if (apps.isEmpty()) 0 else ((it % apps.size) + apps.size) % apps.size }
+    val arcApps = remember(apps, startIdx) { if (apps.isEmpty()) emptyList() else List(minOf(7, apps.size)) { i -> apps[(startIdx + i) % apps.size] } }
 
     Box(modifier = modifier.fillMaxSize().padding(top = 52.dp, bottom = 24.dp)) {
         Column(
@@ -197,8 +208,9 @@ fun CyberArcView(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .height(240.dp)
+                .height(250.dp)
                 .padding(bottom = 24.dp)
+                .pointerInput(apps) { detectHorizontalDragGestures { change, dragAmount -> change.consume(); scrollOffset -= dragAmount } }
         ) {
             val density = LocalDensity.current
             val radiusPx = with(density) { 128.dp.toPx() }
@@ -214,7 +226,7 @@ fun CyberArcView(
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(bottom = 18.dp)
+                modifier = Modifier.clip(CircleShape).clickable(onClick = onOpenStudio).padding(horizontal = 24.dp, vertical = 14.dp)
             ) {
                 Text(dayStr, fontSize = 11.sp, letterSpacing = 3.sp, color = Color.White.copy(alpha = 0.8f))
                 Text(monthStr, fontSize = 11.sp, letterSpacing = 3.sp, color = OrbixCyan)

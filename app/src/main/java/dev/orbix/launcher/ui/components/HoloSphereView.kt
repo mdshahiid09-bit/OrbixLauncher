@@ -1,25 +1,27 @@
 package dev.orbix.launcher.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import dev.orbix.launcher.data.model.AppInfo
 import dev.orbix.launcher.data.model.IconShape
 import dev.orbix.launcher.data.repository.AppRepository
+import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -43,8 +45,10 @@ fun HoloSphereView(
     onAppLongClick: (AppInfo) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var yaw by remember { mutableFloatStateOf(0.25f) }
-    var pitch by remember { mutableFloatStateOf(0.15f) }
+    val scope = rememberCoroutineScope()
+    val yaw = remember { Animatable(0.25f) }
+    val pitch = remember { Animatable(0.15f) }
+    val velocityTracker = remember { VelocityTracker() }
 
     val displayApps = remember(apps) { apps.take(28) }
     val basePoints = remember(displayApps) {
@@ -62,22 +66,44 @@ fun HoloSphereView(
         modifier = modifier
             .fillMaxSize()
             .pointerInput(Unit) {
-                detectDragGestures { change, dragAmount ->
-                    change.consume()
-                    yaw += dragAmount.x * 0.0055f
-                    pitch = (pitch - dragAmount.y * 0.0055f).coerceIn(-1.35f, 1.35f)
-                }
+                detectDragGestures(
+                    onDragStart = {
+                        velocityTracker.resetTracking()
+                        scope.launch {
+                            yaw.stop()
+                            pitch.stop()
+                        }
+                    },
+                    onDragEnd = {
+                        val v = velocityTracker.calculateVelocity()
+                        scope.launch {
+                            yaw.animateDecay(v.x * 0.0028f, exponentialDecay(frictionMultiplier = 1.4f))
+                        }
+                        scope.launch {
+                            pitch.animateDecay(-v.y * 0.0022f, exponentialDecay(frictionMultiplier = 1.8f))
+                        }
+                    },
+                    onDrag = { change, dragAmount ->
+                        change.consume()
+                        velocityTracker.addPosition(change.uptimeMillis, change.position)
+                        scope.launch {
+                            yaw.snapTo(yaw.value + dragAmount.x * 0.0065f)
+                            pitch.snapTo((pitch.value - dragAmount.y * 0.0065f).coerceIn(-1.4f, 1.4f))
+                        }
+                    }
+                )
             },
         contentAlignment = Alignment.Center
     ) {
         val density = LocalDensity.current
-        val radiusPx = with(density) { (minOf(maxWidth, maxHeight) * 0.36f).toPx() }
+        val radiusPx = with(density) { (minOf(maxWidth, maxHeight) * 0.37f).toPx() }
         val iconDp = (54f * iconScale).dp
 
-        val cosY = cos(yaw)
-        val sinY = sin(yaw)
-        val cosP = cos(pitch)
-        val sinP = sin(pitch)
+        val cosY = cos(yaw.value)
+        val sinY = sin(yaw.value)
+        val clampedPitch = pitch.value.coerceIn(-1.4f, 1.4f)
+        val cosP = cos(clampedPitch)
+        val sinP = sin(clampedPitch)
 
         basePoints.forEach { node ->
             val x1 = node.x * cosY - node.z * sinY
@@ -86,8 +112,8 @@ fun HoloSphereView(
             val z2 = node.y * sinP + z1 * cosP
 
             val depthFactor = ((z2 + 1f) / 2f).coerceIn(0f, 1f)
-            val scale = 0.48f + depthFactor * 0.66f
-            val alpha = 0.20f + depthFactor * 0.80f
+            val scale = 0.45f + depthFactor * 0.72f
+            val alpha = 0.18f + depthFactor * 0.82f
 
             Box(
                 modifier = Modifier

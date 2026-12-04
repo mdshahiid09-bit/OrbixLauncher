@@ -4,10 +4,12 @@ import android.os.UserHandle
 
 enum class HomeMode(val title: String, val subtitle: String) {
     IOS_GLASS("iPhone 18 Pro Glass", "Liquid glass widgets, bento grid & clean dock"),
-    HOLO_SPHERE("Holo 3D Sphere", "Zero-lag 3D orbital app globe"),
+    LOCK_STYLE("Lock Screen Style", "Giant iOS depth clock & quick stack"),
+    ZEN_MINIMAL("Zen Minimize", "Distraction-free ultra-minimal focus mode"),
+    HOLO_SPHERE("Holo 3D Globe", "Momentum-spin 3D orbital app globe"),
+    CYBER_ARC("Cyber Arc Wheel", "Telemetry gauges & rotatable radial wheel"),
     CLASSIC_GRID("Classic Glass", "Multi-page grid & spotlight search"),
     MINIMAL_AZ("Minimal A–Z", "One-handed dynamic list & scrubber"),
-    CYBER_ARC("Cyber Arc", "Telemetry gauges & radial dock"),
     APP_LIBRARY("App Library", "Auto-categorized frosted cards")
 }
 

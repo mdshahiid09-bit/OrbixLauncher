@@ -70,6 +70,8 @@ import dev.orbix.launcher.ui.components.CyberArcView
 import dev.orbix.launcher.ui.components.HiddenVaultDialog
 import dev.orbix.launcher.ui.components.HoloSphereView
 import dev.orbix.launcher.ui.components.IosGlassHomeView
+import dev.orbix.launcher.ui.components.LockStyleHomeView
+import dev.orbix.launcher.ui.components.ZenMinimalHomeView
 import dev.orbix.launcher.ui.components.MinimalAZView
 import dev.orbix.launcher.ui.components.NavigationSliderContent
 import dev.orbix.launcher.ui.onboarding.OnboardingScreen
@@ -215,7 +217,8 @@ private fun OrbixLauncherRoot(
                         iconScale = settings.iconSizeScale,
                         showLabels = settings.showLabels,
                         onAppClick = launchSafely,
-                        onAppLongClick = viewModel::openContextMenu
+                        onAppLongClick = viewModel::openContextMenu,
+                        onOpenStudio = { scope.launch { drawerState.open() } }
                     )
                     HomeMode.HOLO_SPHERE -> HoloSphereView(
                         apps = state.visibleApps,
@@ -241,6 +244,21 @@ private fun OrbixLauncherRoot(
                         apps = state.visibleApps,
                         repository = viewModel.repository,
                         iconShape = settings.iconShape,
+                        onAppClick = launchSafely,
+                        onAppLongClick = viewModel::openContextMenu
+                    )
+                    HomeMode.LOCK_STYLE -> LockStyleHomeView(
+                        apps = state.visibleApps,
+                        icons = state.icons,
+                        telemetry = state.telemetry,
+                        repository = viewModel.repository,
+                        iconShape = settings.iconShape,
+                        onAppClick = launchSafely,
+                        onAppLongClick = viewModel::openContextMenu
+                    )
+                    HomeMode.ZEN_MINIMAL -> ZenMinimalHomeView(
+                        apps = state.visibleApps,
+                        telemetry = state.telemetry,
                         onAppClick = launchSafely,
                         onAppLongClick = viewModel::openContextMenu
                     )
